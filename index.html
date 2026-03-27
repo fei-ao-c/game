@@ -1,0 +1,2690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#ff6b6b">
+    <link rel="manifest" href="manifest.json">
+    <title>萌宠弹珠岛</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'ZCOOL KuaiLe', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            max-width: 500px;
+            margin: 0 auto;
+            background: linear-gradient(180deg, #87CEEB 0%, #98D8C8 50%, #7CB342 100%);
+            overflow: hidden;
+            border-radius: 0;
+        }
+
+        @media (min-width: 500px) {
+            #gameContainer {
+                border-radius: 20px;
+                box-shadow: 0 0 50px rgba(0,0,0,0.5);
+                margin-top: 20px;
+                margin-bottom: 20px;
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+
+        /* UI Styles */
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .ui-layer > * {
+            pointer-events: auto;
+        }
+
+        .score-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: linear-gradient(135deg, rgba(255,107,107,0.95) 0%, rgba(254,202,87,0.95) 100%);
+            padding: 12px 22px;
+            border-radius: 25px;
+            font-size: 22px;
+            color: white;
+            font-weight: bold;
+            box-shadow:
+                0 6px 20px rgba(255,107,107,0.4),
+                0 3px 10px rgba(0,0,0,0.2),
+                inset 0 1px 0 rgba(255,255,255,0.3);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .level-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, rgba(72,219,251,0.95) 0%, rgba(10,189,227,0.95) 100%);
+            padding: 12px 22px;
+            border-radius: 25px;
+            font-size: 20px;
+            color: white;
+            font-weight: bold;
+            box-shadow:
+                0 6px 20px rgba(72,219,251,0.4),
+                0 3px 10px rgba(0,0,0,0.2),
+                inset 0 1px 0 rgba(255,255,255,0.3);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .shot-count {
+            position: absolute;
+            top: 75px;
+            left: 20px;
+            background: linear-gradient(135deg, rgba(34,197,94,0.95) 0%, rgba(22,163,74,0.95) 100%);
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 18px;
+            color: white;
+            font-weight: bold;
+            box-shadow:
+                0 4px 15px rgba(34,197,94,0.4),
+                0 2px 8px rgba(0,0,0,0.2),
+                inset 0 1px 0 rgba(255,255,255,0.3);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        /* Menu Screen */
+        #menuScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #1e3c72 0%, #2a5298 40%, #7e22ce 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            overflow: hidden;
+        }
+
+        #menuScreen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background:
+                radial-gradient(circle at 20% 80%, rgba(254,202,87,0.15) 0%, transparent 40%),
+                radial-gradient(circle at 80% 20%, rgba(255,107,107,0.15) 0%, transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(78,205,196,0.1) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        .menu-decor {
+            position: absolute;
+            font-size: 40px;
+            opacity: 0.3;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .menu-decor:nth-child(1) { top: 10%; left: 10%; animation-delay: 0s; }
+        .menu-decor:nth-child(2) { top: 20%; right: 15%; animation-delay: 0.5s; }
+        .menu-decor:nth-child(3) { bottom: 25%; left: 15%; animation-delay: 1s; }
+        .menu-decor:nth-child(4) { bottom: 15%; right: 10%; animation-delay: 1.5s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(5deg); }
+        }
+
+        .game-title {
+            font-size: 52px;
+            color: #fff;
+            text-shadow:
+                0 0 10px rgba(255,107,107,0.8),
+                0 0 30px rgba(255,107,107,0.5),
+                4px 4px 0 #ff6b6b,
+                8px 8px 0 rgba(0,0,0,0.2);
+            margin-bottom: 15px;
+            animation: bounce 2s ease infinite;
+            position: relative;
+            z-index: 1;
+        }
+
+        .game-title::after {
+            content: '🌴';
+            position: absolute;
+            left: -45px;
+            top: 5px;
+            font-size: 35px;
+            animation: bounce 2s ease infinite 0.3s;
+        }
+
+        .game-title::before {
+            content: '🎮';
+            position: absolute;
+            right: -45px;
+            top: 5px;
+            font-size: 35px;
+            animation: bounce 2s ease infinite 0.6s;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+
+        .subtitle {
+            font-size: 20px;
+            color: rgba(255,255,255,0.85);
+            margin-bottom: 50px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            position: relative;
+            z-index: 1;
+        }
+
+        .menu-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 50%, #ff9f43 100%);
+            background-size: 200% 200%;
+            color: white;
+            border: none;
+            padding: 16px 55px;
+            font-size: 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 12px;
+            box-shadow:
+                0 8px 25px rgba(255,107,107,0.4),
+                0 4px 15px rgba(254,202,87,0.3),
+                inset 0 2px 0 rgba(255,255,255,0.3);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-family: inherit;
+            position: relative;
+            z-index: 1;
+            animation: gradientMove 3s ease infinite;
+        }
+
+        @keyframes gradientMove {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .menu-btn:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow:
+                0 15px 40px rgba(255,107,107,0.5),
+                0 8px 20px rgba(254,202,87,0.4);
+        }
+
+        .menu-btn:active {
+            transform: translateY(-2px) scale(1.02);
+        }
+
+        .menu-btn.secondary {
+            background: linear-gradient(135deg, #48dbfb 0%, #0abde3 50%, #22a6b3 100%);
+            background-size: 200% 200%;
+            box-shadow:
+                0 6px 20px rgba(72,219,251,0.4),
+                0 3px 10px rgba(10,189,227,0.3),
+                inset 0 2px 0 rgba(255,255,255,0.3);
+            animation: gradientMoveBlue 3s ease infinite;
+        }
+
+        @keyframes gradientMoveBlue {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .menu-btn.secondary:hover {
+            box-shadow:
+                0 15px 40px rgba(72,219,251,0.5),
+                0 8px 20px rgba(10,189,227,0.4);
+        }
+
+        /* Level Select Screen */
+        #levelScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+            display: none;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        .level-header {
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            color: white;
+            text-align: center;
+        }
+
+        .level-header h2 {
+            font-size: 28px;
+        }
+
+        .level-grid {
+            flex: 1;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            overflow-y: auto;
+        }
+
+        .level-btn {
+            aspect-ratio: 1;
+            background: linear-gradient(145deg, #feca57 0%, #ff9f43 100%);
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            box-shadow:
+                0 6px 15px rgba(254,202,87,0.4),
+                inset 0 2px 0 rgba(255,255,255,0.4);
+        }
+
+        .level-btn:hover {
+            transform: scale(1.12) translateY(-5px);
+            box-shadow:
+                0 12px 30px rgba(254,202,87,0.5),
+                inset 0 2px 0 rgba(255,255,255,0.4);
+        }
+
+        .level-btn.locked {
+            background: linear-gradient(145deg, #636e72 0%, #2d3436 100%);
+            opacity: 0.5;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .level-btn .level-num {
+            font-size: 26px;
+            color: white;
+            font-weight: 900;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .level-btn .stars {
+            font-size: 14px;
+            color: #feca57;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+
+        /* Game Over Screen */
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(30,60,114,0.95) 0%, rgba(42,82,152,0.95) 100%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            backdrop-filter: blur(10px);
+        }
+
+        .result-box {
+            background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%);
+            padding: 45px;
+            border-radius: 35px;
+            text-align: center;
+            animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow:
+                0 20px 60px rgba(0,0,0,0.3),
+                0 10px 30px rgba(255,107,107,0.2),
+                inset 0 1px 0 rgba(255,255,255,0.8);
+            border: 2px solid rgba(255,255,255,0.5);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+            60% { transform: scale(1.15) rotate(3deg); }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+
+        .result-title {
+            font-size: 40px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 25px;
+            text-shadow: none;
+            font-weight: 800;
+        }
+
+        .result-score {
+            font-size: 56px;
+            background: linear-gradient(135deg, #2a5298 0%, #7e22ce 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            font-weight: 900;
+        }
+
+        .result-stars {
+            font-size: 44px;
+            margin-bottom: 35px;
+            animation: starPop 0.5s ease forwards;
+            animation-delay: 0.3s;
+            opacity: 0;
+        }
+
+        @keyframes starPop {
+            0% { transform: scale(0); opacity: 0; }
+            60% { transform: scale(1.3); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .pet-egg {
+            font-size: 70px;
+            margin-bottom: 25px;
+            animation: shake 1.2s ease-in-out infinite, glow 2s ease-in-out infinite alternate;
+            filter: drop-shadow(0 0 20px rgba(254,202,87,0.6));
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: rotate(0) translateY(0); }
+            25% { transform: rotate(-8deg) translateY(-5px); }
+            75% { transform: rotate(8deg) translateY(-5px); }
+        }
+
+        @keyframes glow {
+            0% { filter: drop-shadow(0 0 15px rgba(254,202,87,0.4)); }
+            100% { filter: drop-shadow(0 0 30px rgba(254,202,87,0.8)); }
+        }
+
+        /* Island Screen */
+        #islandScreen {
+            font-family: inherit;
+            z-index: 200;
+            position: relative;
+            pointer-events: auto;
+        }
+
+        #islandScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #FFB6C1 0%, #FFCCE5 50%, #E8F5E9 100%);
+            display: none;
+            flex-direction: column;
+            z-index: 100;
+            overflow: hidden;
+        }
+
+        #petCollection {
+            flex-shrink: 0;
+            z-index: 5;
+            position: relative;
+            min-height: 90px;
+        }
+
+        .pet-collection {
+            padding: 15px;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+        }
+
+        .pet-thumb {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            flex-shrink: 0;
+        }
+
+        .pet-thumb.locked {
+            opacity: 0.3;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 20px;
+            font-size: 24px;
+            z-index: 300;
+            animation: fadeInOut 2s ease forwards;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+        }
+
+        /* Tutorial overlay */
+        .tutorial {
+            position: absolute;
+            bottom: 30%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.95);
+            padding: 20px 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: float 2s ease infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-10px); }
+        }
+
+        .tutorial-arrow {
+            font-size: 40px;
+            color: #ff6b6b;
+            animation: point 1s ease infinite;
+        }
+
+        @keyframes point {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(10px); }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Menu Screen -->
+        <div id="menuScreen">
+            <div class="menu-decor">🐚</div>
+            <div class="menu-decor">⭐</div>
+            <div class="menu-decor">🎀</div>
+            <div class="menu-decor">💫</div>
+            <div class="game-title">萌宠弹珠岛</div>
+            <div class="subtitle">拖拽弹射，消除目标，收集萌宠！</div>
+            <button class="menu-btn" onclick="startGame()">开始游戏</button>
+            <button class="menu-btn secondary" onclick="showLevelSelect()">选择关卡</button>
+            <button class="menu-btn secondary" onclick="showIsland()">我的岛屿</button>
+            <button class="menu-btn secondary" onclick="showPetCollection()">萌宠图鉴</button>
+            <div id="petCountDisplay" style="color: #fff; text-align: center; margin-top: 10px; font-size: 14px; position: relative; z-index: 1;"></div>
+        </div>
+
+        <!-- Level Select Screen -->
+        <div id="levelScreen">
+            <div class="level-header">
+                <h2>选择关卡</h2>
+            </div>
+            <div class="level-grid" id="levelGrid"></div>
+            <div style="padding: 20px;">
+                <button class="menu-btn" onclick="backToMenu()" style="width: 100%;">返回</button>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen">
+            <div class="result-box">
+                <div class="result-title" id="resultTitle">恭喜过关！</div>
+                <div class="result-score" id="resultScore">0</div>
+                <div class="result-stars" id="resultStars">⭐⭐⭐</div>
+                <div class="pet-egg" id="petEgg">🥚</div>
+                <div id="petMessage"></div>
+                <button id="btnNext" class="menu-btn" onclick="nextLevel()">下一关</button>
+                <button id="btnRetry" class="menu-btn" style="display:none;" onclick="retryLevel()">重试本关</button>
+                <button class="menu-btn secondary" onclick="backToMenu()">返回菜单</button>
+            </div>
+        </div>
+
+        <!-- Island Screen -->
+        <div id="islandScreen" style="display:none;overflow-y:auto;">
+            <div style="padding: 15px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; background: linear-gradient(135deg, rgba(255,107,107,0.95) 0%, rgba(254,202,87,0.95) 100%);">
+                <h2 style="color: white; margin: 0; text-shadow: 0 2px 4px rgba(0,0,0,0.2);">🌴 我的岛屿</h2>
+                <button id="islandBackBtn" onclick="backToMenu()">返回</button>
+            </div>
+
+            <!-- 岛屿背景 -->
+            <div style="position:relative;min-height:200px;background:linear-gradient(180deg, #FFB6C1 0%, #FFCCE5 40%, #E8F5E9 100%);">
+                <!-- 太阳 -->
+                <div style="position:absolute;top:20px;right:30px;font-size:50px;">☀️</div>
+                <!-- 云朵 -->
+                <div style="position:absolute;top:30px;left:20px;font-size:30px;opacity:0.8;">☁️</div>
+                <div style="position:absolute;top:50px;left:150px;font-size:25px;opacity:0.7;">☁️</div>
+
+                <!-- 草地 -->
+                <div style="position:absolute;bottom:0;left:0;right:0;height:80px;background:linear-gradient(180deg, #7BC96F 0%, #5D8A2F 100%);border-radius:50% 50% 0 0;"></div>
+                <!-- 树木 -->
+                <div style="position:absolute;bottom:40px;left:20px;font-size:60px;">🌳</div>
+                <div style="position:absolute;bottom:50px;right:20px;font-size:55px;">🌳</div>
+            </div>
+
+            <!-- 萌宠列表 -->
+            <div id="islandPetList" style="padding:15px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;background:linear-gradient(180deg, #E8F5E9 0%, #98D8C8 100%);min-height:200px;">
+            </div>
+        </div>
+
+        <!-- Pet Collection Screen -->
+        <div id="petCollectionScreen" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:linear-gradient(135deg,#1a1a2e,#16213e);z-index:100;flex-direction:column;align-items:center;padding:20px;overflow-y:auto;">
+            <h2 style="color:white;margin:10px 0;">萌宠图鉴</h2>
+            <div id="petCollectionGrid" style="display:flex;flex-wrap:wrap;justify-content:center;width:100%;max-width:400px;"></div>
+            <button class="menu-btn" style="margin-top:20px;" onclick="backToMenu()">返回</button>
+        </div>
+
+        <!-- Pet Detail Modal -->
+        <div id="petModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:500;align-items:center;justify-content:center;">
+            <div style="background:white;padding:30px;border-radius:20px;text-align:center;min-width:250px;">
+                <div id="petModalEmoji" style="font-size:60px;"></div>
+                <h2 id="petModalName" style="margin:10px 0;color:#333;"></h2>
+                <div id="petModalRarity" style="font-size:14px;margin-bottom:15px;"></div>
+                <div style="display:flex;justify-content:space-around;margin:15px 0;">
+                    <div><div style="font-size:24px;">❤️</div><div id="petModalHp" style="font-size:16px;"></div></div>
+                    <div><div style="font-size:24px;">⚔️</div><div id="petModalAtk" style="font-size:16px;"></div></div>
+                </div>
+                <div style="background:#f0f0f0;padding:10px;border-radius:10px;margin:10px 0;">
+                    <div style="font-size:12px;color:#888;">技能</div>
+                    <div id="petModalSkill" style="font-size:16px;color:#333;"></div>
+                </div>
+                <button onclick="document.getElementById('petModal').style.display='none'" style="background:#ff6b6b;color:white;border:none;padding:10px 30px;border-radius:20px;font-size:16px;margin-top:10px;">关闭</button>
+            </div>
+        </div>
+
+        <!-- Pet Intro Modal -->
+        <div id="petIntro" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);z-index:600;align-items:center;justify-content:center;flex-direction:column;">
+        </div>
+
+        <!-- Pet Select Modal -->
+        <div id="petSelectModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);z-index:500;align-items:center;justify-content:center;flex-direction:column;">
+            <h2 style="color:white;margin-bottom:20px;">选择参战萌宠</h2>
+            <div id="petSelectList" style="display:flex;flex-wrap:wrap;justify-content:center;gap:15px;max-width:350px;max-height:300px;overflow-y:auto;padding:10px;"></div>
+            <button onclick="startGameLevel(gameState.currentLevel)" style="background:#888;color:white;border:none;padding:12px 40px;border-radius:25px;font-size:18px;margin-top:20px;">不带萌宠</button>
+            <button onclick="document.getElementById('petSelectModal').style.display='none';backToMenu();" style="background:transparent;color:#aaa;border:none;padding:10px;margin-top:10px;">取消</button>
+        </div>
+
+        <!-- In-game UI -->
+        <div class="ui-layer" id="gameUI" style="display: none;">
+            <div class="score-display">分数: <span id="scoreValue">0</span></div>
+            <div class="level-display">关卡 <span id="levelValue">1</span></div>
+            <div class="shot-count">剩余: <span id="shotsValue">10</span></div>
+            <div id="targetInfo" style="position:absolute;top:70px;right:20px;background:rgba(255,255,255,0.9);padding:8px 15px;border-radius:15px;font-size:14px;">目标: <span id="targetScore">500</span></div>
+            <div id="petInfoDisplay" style="position:absolute;top:120px;left:20px;background:rgba(255,255,255,0.9);padding:8px 15px;border-radius:15px;font-size:14px;display:none;"></div>
+            <div id="timeDisplay" style="position:absolute;top:20px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,0.9);padding:8px 15px;border-radius:15px;font-size:14px;">时间: <span id="timeValue">60</span>秒</div>
+            <div id="powerupDisplay" style="position:absolute;top:60px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.7);padding:5px 15px;border-radius:15px;font-size:12px;color:white;display:none;">
+                <span id="powerupText"></span>
+            </div>
+            <div id="comboDisplay" style="position:absolute;top:150px;right:20px;background:rgba(255,200,0,0.9);padding:8px 15px;border-radius:15px;font-size:14px;display:none;">🔥 连击 x<span id="comboValue">0</span></div>
+            <button class="menu-btn" style="position: absolute; bottom: 20px; right: 20px; padding: 10px 20px; font-size: 16px;" onclick="backToMenu()">退出</button>
+        </div>
+    </div>
+
+    <script>
+        console.log('Script starting');
+        // ==================== Game Configuration ====================
+        const CONFIG = {
+            CANVAS_WIDTH: 500,
+            CANVAS_HEIGHT: 800,
+            GRAVITY: 0.3,
+            FRICTION: 0.99,
+            BOUNCE: 0.7,
+            MIN_POWER: 5,
+            MAX_POWER: 80,
+            BALL_RADIUS: 15,
+            TARGET_RADIUS: 16,
+            SHOTS_PER_LEVEL: 6,
+            STARS_THRESHOLDS: [500, 1000, 1500],
+            // 得分阶段奖励
+            MILESTONES: [
+                { score: 500, reward: '⚡+1发', color: '#4ECDC4' },
+                { score: 1000, reward: '🔥2倍分', color: '#FF6B6B' },
+                { score: 2000, reward: '💎+2发', color: '#FFD700' },
+                { score: 5000, reward: '🌟3倍分', color: '#FECA57' },
+                { score: 10000, reward: '👑+3发', color: '#FF4500' }
+            ],
+            BASE_TARGET_SCORE: 250,
+            LEVEL_TIME: 60,
+            COMBO_TIME: 1.5,
+            POWERUP_CHANCE: 0.08,
+            // 特殊球类型
+            POWERUP_TYPES: ['multiball', 'shield', 'freeze', 'bomb']
+        };
+
+        // ==================== Pet Data ====================
+        const PETS = [
+            // 普通 (common) - 1~6
+            { id: 1, name: '小球球', emoji: '🐣', rarity: 'common', evolved: '🐥', hp: 100, atk: 10, skill: '连击' },
+            { id: 2, name: '小橘橘', emoji: '🐱', rarity: 'common', evolved: '😸', hp: 110, atk: 12, skill: '爪击' },
+            { id: 3, name: '小汪汪', emoji: '🐶', rarity: 'common', evolved: '🐺', hp: 120, atk: 11, skill: '撕咬' },
+            { id: 4, name: '小兔兔', emoji: '🐰', rarity: 'common', evolved: '🐇', hp: 90, atk: 14, skill: '跳跃' },
+            { id: 5, name: '小猪猪', emoji: '🐷', rarity: 'common', evolved: '🐮', hp: 130, atk: 9, skill: '冲撞' },
+            { id: 6, name: '小鸭鸭', emoji: '🦆', rarity: 'common', evolved: '🦢', hp: 95, atk: 13, skill: '冲刺' },
+            // 稀有 (rare) - 7~12
+            { id: 7, name: '小蛙蛙', emoji: '🐸', rarity: 'rare', evolved: '🐢', hp: 150, atk: 18, skill: '水枪' },
+            { id: 8, name: '小龙龙', emoji: '🦎', rarity: 'rare', evolved: '🐉', hp: 160, atk: 20, skill: '火焰' },
+            { id: 9, name: '小狐狐', emoji: '🦊', rarity: 'rare', evolved: '🦁', hp: 140, atk: 22, skill: '魅惑' },
+            { id: 10, name: '小狼狼', emoji: '🐺', rarity: 'rare', evolved: '🐯', hp: 155, atk: 21, skill: '嚎叫' },
+            { id: 11, name: '小蛇蛇', emoji: '🐍', rarity: 'rare', evolved: '🐲', hp: 145, atk: 24, skill: '毒液' },
+            { id: 12, name: '小蜗牛', emoji: '🐌', rarity: 'rare', evolved: '🦋', hp: 170, atk: 15, skill: '防御' },
+            // 史诗 (epic) - 13~18
+            { id: 13, name: '小鹰鹰', emoji: '🦅', rarity: 'epic', evolved: '🕊️', hp: 180, atk: 28, skill: '俯冲' },
+            { id: 14, name: '独角兽', emoji: '🦄', rarity: 'epic', evolved: '💎', hp: 200, atk: 30, skill: '星光' },
+            { id: 15, name: '小熊猫', emoji: '🐼', rarity: 'epic', evolved: '🐯', hp: 190, atk: 26, skill: '太极' },
+            { id: 16, name: '小豹子', emoji: '🐆', rarity: 'epic', evolved: '🦁', hp: 185, atk: 32, skill: '闪电' },
+            { id: 17, name: '小天鹅', emoji: '🦢', rarity: 'epic', evolved: '🦩', hp: 175, atk: 27, skill: '优雅' },
+            { id: 18, name: '小火烈', emoji: '🦩', rarity: 'epic', evolved: '🔥', hp: 195, atk: 29, skill: '燃烧' },
+            // 传说 (legendary) - 19~24
+            { id: 19, name: '小考拉', emoji: '🐨', rarity: 'legendary', evolved: '🦘', hp: 250, atk: 35, skill: '自然' },
+            { id: 20, name: '小神龙', emoji: '🐉', rarity: 'legendary', evolved: '🌈', hp: 280, atk: 40, skill: '神龙' },
+            { id: 21, name: '小凤凰', emoji: '🦅', rarity: 'legendary', evolved: '☀️', hp: 260, atk: 42, skill: '浴火' },
+            { id: 22, name: '小麒麟', emoji: '🦄', rarity: 'legendary', evolved: '⭐', hp: 270, atk: 38, skill: '祥瑞' },
+            { id: 23, name: '小白虎', emoji: '🐯', rarity: 'legendary', evolved: '⚡', hp: 290, atk: 45, skill: '雷霆' },
+            { id: 24, name: '小玄武', emoji: '🐢', rarity: 'legendary', evolved: '🛡️', hp: 350, atk: 30, skill: '护甲' }
+        ];
+
+        // 稀有度颜色
+        const RARITY_COLORS = {
+            common: '#A0A0A0',
+            rare: '#4ECDC4',
+            epic: '#FECA57',
+            legendary: '#FF6B6B'
+        };
+
+        // ==================== Game State ====================
+        let gameState = {
+            currentScreen: 'menu',
+            currentLevel: 1,
+            score: 0,
+            shotsLeft: CONFIG.SHOTS_PER_LEVEL,
+            balls: [],
+            targets: [],
+            slingshot: { x: 250, y: 580, pulling: false, pullX: 0, pullY: 0 },
+            unlockedPets: [],
+            levelData: {},
+            petEggs: [],
+            petCollection: {},  // 萌宠收集数量 {1:2, 2:1} 表示id=1的萌宠有2个
+            levelEnded: false,
+            // 连击系统
+            combo: 0,
+            lastHitTime: 0,
+            comboScore: 0,
+            // 时间系统
+            timeLeft: CONFIG.LEVEL_TIME,
+            startTime: 0,
+            reachedMilestones: [],  // 已达成的得分阶段
+            currentReward: null  // 当前生效的奖励
+        };
+
+        // ==================== Canvas Setup ====================
+        let canvas, ctx, islandCanvas, islandCtx;
+
+        function initCanvas() {
+            canvas = document.getElementById('gameCanvas');
+            ctx = canvas ? canvas.getContext('2d') : null;
+            islandCanvas = document.getElementById('islandCanvas');
+            islandCtx = islandCanvas ? islandCanvas.getContext('2d') : null;
+        }
+
+        function resizeCanvas() {
+            if (!canvas || !ctx) initCanvas();
+            const container = document.getElementById('gameContainer');
+            if (!container || !canvas) return;
+            const rect = container.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            CONFIG.CANVAS_WIDTH = rect.width;
+            CONFIG.CANVAS_HEIGHT = rect.height;
+        }
+
+        function resizeIslandCanvas() {
+            if (!islandCanvas) initCanvas();
+            if (!islandCanvas || !islandCanvas.parentElement) return;
+            const rect = islandCanvas.parentElement.getBoundingClientRect();
+            islandCanvas.width = rect.width;
+            islandCanvas.height = rect.height - 100;
+        }
+
+        // ==================== Utility Functions ====================
+        function distance(x1, y1, x2, y2) {
+            // 安全检查
+            if (typeof x1 !== 'number' || typeof y1 !== 'number' || typeof x2 !== 'number' || typeof y2 !== 'number') {
+                return 9999;
+            }
+            return Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+        }
+
+        function randomRange(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        function saveData() {
+            localStorage.setItem('petIsland_data', JSON.stringify(gameState));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('petIsland_data');
+            if (saved) {
+                const data = JSON.parse(saved);
+                gameState.unlockedPets = data.unlockedPets || [];
+                gameState.levelData = data.levelData || {};
+                gameState.petEggs = data.petEggs || [];
+                // 兼容旧存档
+                if (data.petCollection) {
+                    gameState.petCollection = data.petCollection;
+                } else if (data.petEggs && data.petEggs.length > 0) {
+                    // 从petEggs推断petCollection
+                    const collection = {};
+                    data.petEggs.forEach(id => {
+                        collection[id] = (collection[id] || 0) + 1;
+                    });
+                    gameState.petCollection = collection;
+                } else {
+                    gameState.petCollection = {};
+                }
+            }
+        }
+
+        // ==================== Level Generation ====================
+        function generateLevel(level) {
+            const targets = [];
+            // 难度递增 - 对数曲线，适应无限关卡
+            const difficulty = Math.min(Math.log(level) / Math.log(200), 1);
+            const numTargets = Math.floor(6 + Math.log(level + 1) * 3 + difficulty * 10);
+
+            // 不同关卡类型（增加更多类型）
+            // 无限模式：随机选择关卡类型
+            const levelTypes = [
+                'scatter', 'grid', 'circle', 'diamond', 'wave',
+                'triangle', 'spiral', '对称', '双列', '环形',
+                'V形', '品字', '楼梯', '放射', '蜂窝', '随机'
+            ];
+            // 随机选择一种布局模式
+            const type = levelTypes[Math.floor(Math.random() * levelTypes.length)];
+
+            // 难度递增：目标分数 - 对数曲线
+            const basePoints = Math.floor(20 + Math.log(level + 1) * 15 + Math.log(level) * Math.log(level) * 2);
+
+            if (type === 'scatter') {
+                // 散落 - 随机位置
+                for (let i = 0; i < numTargets; i++) {
+                    targets.push({
+                        x: randomRange(50, CONFIG.CANVAS_WIDTH - 50),
+                        y: randomRange(50, CONFIG.CANVAS_HEIGHT - 300),
+                        radius: CONFIG.TARGET_RADIUS,
+                        color: getTargetColor(i),
+                        points: basePoints + i * 2,
+                        type: 'normal'
+                    });
+                }
+            } else if (type === 'grid') {
+                // 网格排列
+                const cols = 5;
+                const startX = (CONFIG.CANVAS_WIDTH - cols * 60) / 2;
+                for (let i = 0; i < numTargets; i++) {
+                    targets.push({
+                        x: startX + (i % cols) * 60 + 30,
+                        y: 80 + Math.floor(i / cols) * 50,
+                        radius: CONFIG.TARGET_RADIUS,
+                        color: getTargetColor(i),
+                        points: basePoints + i * 2,
+                        type: i % 10 === 0 ? 'special' : 'normal'
+                    });
+                }
+            } else if (type === 'circle') {
+                // 圆形
+                const centerX = CONFIG.CANVAS_WIDTH / 2;
+                const centerY = CONFIG.CANVAS_HEIGHT / 3;
+                for (let i = 0; i < numTargets; i++) {
+                    const angle = (i / numTargets) * Math.PI * 2;
+                    const radius = 60 + (i % 3) * 30;
+                    targets.push({
+                        x: centerX + Math.cos(angle) * radius,
+                        y: centerY + Math.sin(angle) * radius,
+                        radius: CONFIG.TARGET_RADIUS - (i % 3) * 2,
+                        color: getTargetColor(i),
+                        points: 25 + level * 3 + i,
+                        type: i % 7 === 0 ? 'explosive' : (i % 5 === 0 ? 'special' : 'normal')
+                    });
+                }
+            } else if (type === 'diamond') {
+                // 菱形
+                const centerX = CONFIG.CANVAS_WIDTH / 2;
+                const centerY = CONFIG.CANVAS_HEIGHT / 3;
+                for (let i = 0; i < numTargets; i++) {
+                    const row = Math.floor(i / 5);
+                    const col = i % 5;
+                    const x = centerX + (col - 2) * 50;
+                    const y = 80 + row * 45 + Math.abs(col - 2) * 20;
+                    targets.push({
+                        x: x,
+                        y: y,
+                        radius: CONFIG.TARGET_RADIUS,
+                        color: getTargetColor(i),
+                        points: basePoints + i * 2,
+                        type: i % 4 === 0 ? 'special' : 'normal'
+                    });
+                }
+            } else if (type === 'wave') {
+                // 波浪
+                for (let i = 0; i < numTargets; i++) {
+                    const x = 50 + (i % 8) * 55;
+                    const y = 80 + Math.floor(i / 8) * 50 + Math.sin(i) * 20;
+                    targets.push({
+                        x: x,
+                        y: y,
+                        radius: CONFIG.TARGET_RADIUS,
+                        color: getTargetColor(i),
+                        points: basePoints + i * 2,
+                        type: i % 6 === 0 ? 'explosive' : 'normal'
+                    });
+                }
+            } else if (type === 'triangle') {
+                // 三角
+                const centerX = CONFIG.CANVAS_WIDTH / 2;
+                for (let i = 0; i < numTargets; i++) {
+                    const row = Math.floor(Math.sqrt(i * 2));
+                    const x = centerX + (i - row * (row + 1) / 2 - row / 2) * 60;
+                    const y = 100 + row * 45;
+                    targets.push({
+                        x: x,
+                        y: y,
+                        radius: CONFIG.TARGET_RADIUS - 2,
+                        color: getTargetColor(i),
+                        points: basePoints + i * 2,
+                        type: row === 0 ? 'special' : 'normal'
+                    });
+                }
+            } else if (type === 'spiral') {
+                // 螺旋
+                const centerX = CONFIG.CANVAS_WIDTH / 2;
+                const centerY = CONFIG.CANVAS_HEIGHT / 3;
+                for (let i = 0; i < numTargets; i++) {
+                    const angle = i * 0.5;
+                    const radius = 30 + i * 5;
+                    targets.push({
+                        x: centerX + Math.cos(angle) * radius,
+                        y: centerY + Math.sin(angle) * radius,
+                        radius: CONFIG.TARGET_RADIUS - 3,
+                        color: getTargetColor(i),
+                        points: 25 + level * 3 + i * 2,
+                        type: i % 5 === 0 ? 'special' : 'normal'
+                    });
+                }
+            } else {
+                // 对称
+                const centerX = CONFIG.CANVAS_WIDTH / 2;
+                for (let i = 0; i < numTargets / 2; i++) {
+                    const y = 80 + i * 40;
+                    targets.push({
+                        x: centerX - 40 - i * 20,
+                        y: y,
+                        radius: CONFIG.TARGET_RADIUS,
+                        color: getTargetColor(i),
+                        points: basePoints + i * 2,
+                        type: i % 3 === 0 ? 'special' : 'normal'
+                    });
+                    targets.push({
+                        x: centerX + 40 + i * 20,
+                        y: y,
+                        radius: CONFIG.TARGET_RADIUS,
+                        color: getTargetColor(i),
+                        points: basePoints + i * 2,
+                        type: i % 3 === 0 ? 'special' : 'normal'
+                    });
+                }
+            }
+
+            // 障碍物 - 等级越高越多，放在目标和弹弓之间，阻挡弹道路径
+            if (level > 3) {
+                const numObstacles = Math.min(Math.floor((level - 2) / 2), 4);
+                for (let i = 0; i < numObstacles; i++) {
+                    let x, y, radius = 20 + Math.random() * 10;
+                    let valid = false;
+                    // 放在目标区域和弹弓之间的位置，不遮挡弹弓
+                    for (let j = 0; j < 50 && !valid; j++) {
+                        x = randomRange(60, CONFIG.CANVAS_WIDTH - 60);
+                        y = randomRange(CONFIG.CANVAS_HEIGHT - 450, CONFIG.CANVAS_HEIGHT - 280);
+                        valid = true;
+                        for (const t of targets) {
+                            if (distance(x, y, t.x, t.y) < radius + t.radius + 15) {
+                                valid = false;
+                                break;
+                            }
+                        }
+                    }
+                    if (valid) {
+                        targets.push({
+                            x: x,
+                            y: y,
+                            radius: radius,
+                            color: '#8B4513',
+                            points: 0,
+                            type: 'obstacle'
+                        });
+                    }
+                }
+            }
+
+            // 随机添加一些爆炸球（难度越高越多）
+            const explosiveCount = Math.min(Math.floor(numTargets * 0.1), 5);
+            for (let i = 0; i < explosiveCount; i++) {
+                const idx = Math.floor(Math.random() * targets.length);
+                if (targets[idx] && targets[idx].type === 'normal') {
+                    targets[idx].type = 'explosive';
+                    targets[idx].color = '#FF4500';
+                    targets[idx].points = Math.floor(targets[idx].points * 1.5);
+                }
+            }
+
+            // 随机添加一些特殊球
+            const specialCount = Math.min(Math.floor(numTargets * 0.08), 3);
+            for (let i = 0; i < specialCount; i++) {
+                const idx = Math.floor(Math.random() * targets.length);
+                if (targets[idx] && targets[idx].type === 'normal') {
+                    targets[idx].type = 'special';
+                    targets[idx].color = '#FFD700';
+                    targets[idx].points = Math.floor(targets[idx].points * 2);
+                }
+            }
+
+            // 随机模式：完全随机生成目标
+            if (type === '随机') {
+                targets.length = 0;
+                const randomCount = Math.floor(numTargets * 1.5);
+                for (let i = 0; i < randomCount; i++) {
+                    let valid = false;
+                    let attempts = 0;
+                    let x, y;
+                    while (!valid && attempts < 50) {
+                        x = randomRange(40, CONFIG.CANVAS_WIDTH - 40);
+                        y = randomRange(60, CONFIG.CANVAS_HEIGHT - 350);
+                        valid = true;
+                        for (const t of targets) {
+                            if (distance(x, y, t.x, t.y) < 45) {
+                                valid = false;
+                                break;
+                            }
+                        }
+                        attempts++;
+                    }
+                    if (valid) {
+                        const randType = Math.random();
+                        let tType = 'normal';
+                        if (randType > 0.9) tType = 'explosive';
+                        else if (randType > 0.8) tType = 'special';
+                        targets.push({
+                            x: x,
+                            y: y,
+                            radius: CONFIG.TARGET_RADIUS + Math.random() * 4,
+                            color: getTargetColor(i),
+                            points: basePoints + Math.floor(Math.random() * 20),
+                            type: tType
+                        });
+                    }
+                }
+            }
+
+            return targets;
+        }
+
+        function getTargetColor(index) {
+            const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8'];
+            return colors[index % colors.length];
+        }
+
+        // ==================== Game Logic ====================
+        // 当前选中的萌宠
+        let selectedPet = null;
+
+        // 原startGame函数已移到初始化部分
+
+        function startGameLevel(level, pet = null, isEvolved = false) {
+            // 显示萌宠特写
+            if (pet) {
+                showPetIntro(pet, isEvolved);
+            }
+
+            gameState.currentLevel = level;
+            gameState.currentScreen = 'game';
+            gameState.score = 0;
+            gameState.shotsLeft = CONFIG.SHOTS_PER_LEVEL;
+            gameState.balls = [];
+            gameState.targets = generateLevel(level);
+            gameState.selectedPet = pet;
+            gameState.levelEnded = false;
+            gameState.reachedMilestones = [];
+            gameState.currentReward = null;
+            // 初始化连击和时间
+            gameState.combo = 0;
+            gameState.lastHitTime = 0;
+            gameState.comboScore = 0;
+            gameState.timeLeft = CONFIG.LEVEL_TIME;
+            gameState.startTime = Date.now();
+
+            // 萌宠加成计算
+            gameState.petBonus = null;
+            if (pet) {
+                const count = gameState.petCollection[pet.id] || 0;
+                const isMaxLevel = count === 100;
+
+                let atkMult = 1;
+                let hpMult = 1;
+                if (isMaxLevel) {
+                    atkMult = 2; // 满级2倍
+                    hpMult = 2;
+                } else if (isEvolved) {
+                    atkMult = 1.5;
+                    hpMult = 1.5;
+                } else if (count > 1) {
+                    atkMult = 1 + count / 100;
+                    hpMult = 1 + count / 100;
+                }
+
+                const extraShots = Math.floor(pet.atk * atkMult / 20);
+                const scoreMult = 1 + (pet.hp * hpMult) / 500;
+                gameState.petBonus = {
+                    extraShots: extraShots,
+                    scoreMultiplier: scoreMult,
+                    petName: pet.name
+                };
+                gameState.shotsLeft = CONFIG.SHOTS_PER_LEVEL + extraShots;
+            }
+
+            gameState.slingshot = {
+                x: CONFIG.CANVAS_WIDTH / 2,
+                y: CONFIG.CANVAS_HEIGHT - 100,
+                pulling: false,
+                pullX: 0,
+                pullY: 0
+            };
+
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('levelScreen').style.display = 'none';
+            document.getElementById('gameOverScreen').style.display = 'none';
+            document.getElementById('gameUI').style.display = 'block';
+            document.getElementById('petSelectModal').style.display = 'none';
+
+            // 显示带萌宠信息
+            if (pet) {
+                const bonus = gameState.petBonus;
+                document.getElementById('petInfoDisplay').textContent = `🐾 ${pet.name} +${bonus.extraShots}弹 ${Math.round((bonus.scoreMultiplier-1)*100)}%分`;
+                document.getElementById('petInfoDisplay').style.display = 'block';
+            } else {
+                document.getElementById('petInfoDisplay').style.display = 'none';
+            }
+
+            resizeCanvas();
+            gameLoop();
+        }
+
+        function shootBall(dx, dy) {
+            if (gameState.shotsLeft <= 0) return;
+
+            const power = Math.min(Math.sqrt(dx * dx + dy * dy), CONFIG.MAX_POWER);
+            // 弹弓向后拉，球向前飞
+            const angle = Math.atan2(-dy, dx);
+
+            // 随机生成特殊球
+            let ballType = 'normal';
+            if (Math.random() < CONFIG.POWERUP_CHANCE) {
+                ballType = CONFIG.POWERUP_TYPES[Math.floor(Math.random() * CONFIG.POWERUP_TYPES.length)];
+            }
+
+            const ball = {
+                x: gameState.slingshot.x,
+                y: gameState.slingshot.y,
+                vx: Math.cos(angle) * power * 0.6,
+                vy: -Math.sin(angle) * power * 0.6,
+                radius: CONFIG.BALL_RADIUS,
+                trail: [],
+                lifetime: 0,
+                type: ballType,
+                hitCount: 0  // 穿透球使用
+            };
+
+            gameState.balls.push(ball);
+            gameState.shotsLeft--;
+            updateUI();
+        }
+
+        // 特殊球效果
+        function applyPowerup(ball, target, index) {
+            switch (ball.type) {
+                case 'multiball':
+                    // 分裂成3个小球
+                    for (let i = 0; i < 2; i++) {
+                        const newBall = {
+                            x: ball.x,
+                            y: ball.y,
+                            vx: ball.vx + (Math.random() - 0.5) * 4,
+                            vy: ball.vy + (Math.random() - 0.5) * 4,
+                            radius: ball.radius * 0.7,
+                            trail: [],
+                            lifetime: 0,
+                            type: 'normal',
+                            hitCount: 0
+                        };
+                        if (gameState.balls.length < 20) {
+                            gameState.balls.push(newBall);
+                        }
+                    }
+                    break;
+                case 'shield':
+                    // 无敌，穿透障碍物
+                    break;
+                case 'freeze':
+                    // 冰冻，额外得分
+                    gameState.score += Math.floor(target.points * 0.5);
+                    break;
+                case 'bomb':
+                    // 炸弹，3倍伤害
+                    explodeTarget(target, index);
+                    break;
+            }
+        }
+
+        function updatePhysics() {
+            // 安全检查：限制球的数量
+            if (gameState.balls.length > 20) {
+                gameState.balls = gameState.balls.slice(0, 20);
+            }
+
+            for (let i = gameState.balls.length - 1; i >= 0; i--) {
+                const ball = gameState.balls[i];
+                if (!ball || typeof ball.x !== 'number' || typeof ball.y !== 'number') {
+                    gameState.balls.splice(i, 1);
+                    continue;
+                }
+
+                // 增加生命周期
+                ball.lifetime = (ball.lifetime || 0) + 1;
+
+                // Store trail
+                ball.trail.push({ x: ball.x, y: ball.y });
+                if (ball.trail.length > 15) ball.trail.shift();
+
+                // Apply gravity
+                ball.vy += CONFIG.GRAVITY;
+
+                // Apply friction
+                ball.vx *= CONFIG.FRICTION;
+                ball.vy *= CONFIG.FRICTION;
+
+                // Update position
+                ball.x += ball.vx;
+                ball.y += ball.vy;
+
+                // Wall collisions
+                if (ball.x < ball.radius || ball.x > CONFIG.CANVAS_WIDTH - ball.radius) {
+                    ball.vx *= -CONFIG.BOUNCE;
+                    ball.x = Math.max(ball.radius, Math.min(CONFIG.CANVAS_WIDTH - ball.radius, ball.x));
+                }
+                if (ball.y > CONFIG.CANVAS_HEIGHT - ball.radius) {
+                    ball.vy *= -CONFIG.BOUNCE;
+                    ball.y = CONFIG.CANVAS_HEIGHT - ball.radius;
+                    ball.vx *= 0.8;
+                }
+
+                // 移除条件：出界或存活太久(约8秒)
+                if (ball.y > CONFIG.CANVAS_HEIGHT + 50 || ball.lifetime > 480) {
+                    gameState.balls.splice(i, 1);
+                    checkLevelEnd();
+                }
+            }
+
+            // Check collisions
+            checkCollisions();
+        }
+
+        function checkCollisions() {
+            // 安全检查
+            if (!gameState.balls || !gameState.targets) return;
+
+            const now = Date.now();
+            for (let ball of gameState.balls) {
+                if (!ball || typeof ball.x !== 'number') continue;
+
+                for (let i = gameState.targets.length - 1; i >= 0; i--) {
+                    const target = gameState.targets[i];
+                    if (!target || typeof target.x !== 'number') continue;
+
+                    // 障碍物：反弹球，不消除
+                    if (target.type === 'obstacle') {
+                        const dist = distance(ball.x, ball.y, target.x, target.y);
+                        if (dist < ball.radius + target.radius) {
+                            const angle = Math.atan2(ball.y - target.y, ball.x - target.x);
+                            ball.vx = Math.cos(angle) * 6;
+                            ball.vy = Math.sin(angle) * 6;
+                        }
+                        continue;
+                    }
+
+                    const dist = distance(ball.x, ball.y, target.x, target.y);
+                    if (dist < ball.radius + target.radius) {
+                        // 应用特殊球效果
+                        if (ball.type !== 'normal') {
+                            applyPowerup(ball, target, i);
+                        }
+
+                        // Hit!
+                        if (target.type === 'explosive') {
+                            // Explosive - damage nearby
+                            explodeTarget(target, i);
+                        } else if (target.type === 'special') {
+                            // Special - extra points
+                            // 萌宠分数加成
+                            let points = target.points * 2;
+                            if (gameState.petBonus) {
+                                points = Math.floor(points * gameState.petBonus.scoreMultiplier);
+                            }
+                            gameState.score += points;
+                            createParticles(target.x, target.y, target.color);
+                            gameState.targets.splice(i, 1);
+                        } else {
+                            // 萌宠分数加成
+                            let points = target.points;
+                            if (gameState.petBonus) {
+                                points = Math.floor(points * gameState.petBonus.scoreMultiplier);
+                            }
+                            gameState.score += points;
+                            createParticles(target.x, target.y, target.color);
+                            gameState.targets.splice(i, 1);
+                        }
+
+                        // 连击系统
+                        if (now - gameState.lastHitTime < CONFIG.COMBO_TIME * 1000) {
+                            gameState.combo++;
+                            gameState.comboScore += gameState.combo * 10;
+                            gameState.score += gameState.combo * 10;
+                        } else {
+                            gameState.combo = 1;
+                            gameState.comboScore = 0;
+                        }
+                        gameState.lastHitTime = now;
+
+                        // Bounce ball
+                        const angle = Math.atan2(ball.y - target.y, ball.x - target.x);
+                        ball.vx = Math.cos(angle) * 8;
+                        ball.vy = Math.sin(angle) * 8;
+                    }
+                }
+            }
+        }
+
+        function explodeTarget(target, index) {
+            let points = target.points * 3;
+            if (gameState.petBonus) {
+                points = Math.floor(points * gameState.petBonus.scoreMultiplier);
+            }
+            gameState.score += points;
+            createExplosion(target.x, target.y, target.color);
+
+            // Damage nearby targets
+            for (let i = gameState.targets.length - 1; i >= 0; i--) {
+                const t = gameState.targets[i];
+                if (t.type === 'obstacle') continue;
+                const dist = distance(target.x, target.y, t.x, t.y);
+                if (dist < 80) {
+                    let tPoints = t.points;
+                    if (gameState.petBonus) {
+                        tPoints = Math.floor(tPoints * gameState.petBonus.scoreMultiplier);
+                    }
+                    gameState.score += tPoints;
+                    createParticles(t.x, t.y, t.color);
+                    gameState.targets.splice(i, 1);
+                }
+            }
+
+            gameState.targets.splice(index, 1);
+        }
+
+        function checkLevelEnd() {
+            // 防止重复检查
+            if (gameState.levelEnded) return;
+
+            // 目标分数更高，需要精准射击
+            const targetScore = CONFIG.BASE_TARGET_SCORE + gameState.currentLevel * 60 + Math.floor(gameState.currentLevel * gameState.currentLevel * 1.5);
+
+            // 时间到
+            if (gameState.timeLeft <= 0) {
+                gameState.levelEnded = true;
+                setTimeout(() => showLoseScreen(), 500);
+                return;
+            }
+
+            // 达到目标分数过关（加上时间奖励）
+            if (gameState.score >= targetScore) {
+                // 时间奖励分
+                const timeBonus = gameState.timeLeft * 5;
+                gameState.score += timeBonus;
+                gameState.levelEnded = true;
+                setTimeout(() => showWinScreen(), 500);
+                return;
+            }
+
+            // 所有球用完且没达到分数
+            if (gameState.shotsLeft === 0 && gameState.balls.length === 0) {
+                gameState.levelEnded = true;
+                setTimeout(() => showLoseScreen(), 500);
+                return;
+            }
+
+            // 所有目标已清除但没达到分数（额外检查）
+            const activeTargets = gameState.targets.filter(t => t.type !== 'obstacle');
+            if (activeTargets.length === 0 && gameState.balls.length === 0) {
+                gameState.levelEnded = true;
+                setTimeout(() => showLoseScreen(), 500);
+            }
+        }
+
+        // ==================== Rendering ====================
+        function render() {
+            if (!ctx) return;
+
+            // Clear canvas
+            ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+
+            // Draw background elements
+            drawBackground();
+
+            // Draw targets
+            if (gameState.targets) {
+                for (const target of gameState.targets) {
+                    if (target && typeof target.x === 'number') {
+                        drawTarget(target);
+                    }
+                }
+            }
+
+            // Draw balls
+            if (gameState.balls) {
+                for (const ball of gameState.balls) {
+                    if (ball && typeof ball.x === 'number') {
+                        drawBall(ball);
+                    }
+                }
+            }
+
+            // Draw slingshot
+            drawSlingshot();
+
+            // Draw aim line
+            if (gameState.slingshot && gameState.slingshot.pulling) {
+                drawAimLine();
+            }
+        }
+
+        function drawBackground() {
+            // Sky gradient
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, CONFIG.CANVAS_HEIGHT);
+            skyGradient.addColorStop(0, '#1e3c72');
+            skyGradient.addColorStop(0.4, '#2a5298');
+            skyGradient.addColorStop(0.7, '#7e22ce');
+            skyGradient.addColorStop(1, '#a855f7');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+
+            // Stars
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            for (let i = 0; i < 30; i++) {
+                const x = (i * 73 + Date.now() / 1000 * 10) % CONFIG.CANVAS_WIDTH;
+                const y = (i * 47) % (CONFIG.CANVAS_HEIGHT * 0.6);
+                const size = (Math.sin(Date.now() / 500 + i) + 1) * 1.5;
+                ctx.beginPath();
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Clouds - 更美观的云朵
+            ctx.fillStyle = 'rgba(255,255,255,0.25)';
+            drawCloud(80, 100, 45);
+            drawCloud(350, 70, 55);
+            drawCloud(200, 140, 40);
+            drawCloud(450, 120, 35);
+
+            // Ground - 更有层次感
+            const groundGradient = ctx.createLinearGradient(0, CONFIG.CANVAS_HEIGHT - 100, 0, CONFIG.CANVAS_HEIGHT);
+            groundGradient.addColorStop(0, '#22c55e');
+            groundGradient.addColorStop(0.3, '#16a34a');
+            groundGradient.addColorStop(1, '#15803d');
+            ctx.fillStyle = groundGradient;
+            ctx.fillRect(0, CONFIG.CANVAS_HEIGHT - 100, CONFIG.CANVAS_WIDTH, 100);
+
+            // 草地纹理线条
+            ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < CONFIG.CANVAS_WIDTH; i += 15) {
+                ctx.beginPath();
+                ctx.moveTo(i, CONFIG.CANVAS_HEIGHT - 100);
+                ctx.lineTo(i + 5, CONFIG.CANVAS_HEIGHT - 80);
+                ctx.stroke();
+            }
+
+            // 海岸线
+            ctx.fillStyle = '#0ea5e9';
+            ctx.beginPath();
+            ctx.ellipse(CONFIG.CANVAS_WIDTH / 2, CONFIG.CANVAS_HEIGHT + 30, CONFIG.CANVAS_WIDTH * 0.6, 40, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.ellipse(CONFIG.CANVAS_WIDTH / 2, CONFIG.CANVAS_HEIGHT + 20, CONFIG.CANVAS_WIDTH * 0.5, 30, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawCloud(x, y, size) {
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.arc(x + size * 0.7, y - size * 0.3, size * 0.7, 0, Math.PI * 2);
+            ctx.arc(x + size * 1.3, y, size * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawTarget(target) {
+            ctx.beginPath();
+            ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
+
+            if (target.type === 'obstacle') {
+                // 木球 - 反弹
+                const gradient = ctx.createRadialGradient(target.x, target.y, 0, target.x, target.y, target.radius);
+                gradient.addColorStop(0, '#A0522D');
+                gradient.addColorStop(1, '#5D3A1A');
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                ctx.strokeStyle = '#3D2314';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                // 木纹
+                ctx.beginPath();
+                ctx.moveTo(target.x - target.radius + 5, target.y - 5);
+                ctx.lineTo(target.x + target.radius - 5, target.y + 5);
+                ctx.moveTo(target.x - target.radius + 5, target.y + 5);
+                ctx.lineTo(target.x + target.radius - 5, target.y - 5);
+                ctx.strokeStyle = 'rgba(139,69,19,0.6)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            } else if (target.type === 'explosive') {
+                // 爆炸球 - 更炫酷的效果
+                const gradient = ctx.createRadialGradient(target.x, target.y, 0, target.x, target.y, target.radius);
+                gradient.addColorStop(0, '#FFB6C1');
+                gradient.addColorStop(0.4, '#FF6B6B');
+                gradient.addColorStop(1, '#C0392B');
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                // Glow
+                ctx.shadowColor = '#FF6B6B';
+                ctx.shadowBlur = 20;
+                ctx.beginPath();
+                ctx.arc(target.x, target.y, target.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = '#FF6B6B';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+                // Add sparkle
+                ctx.fillStyle = '#FFEAA7';
+                ctx.beginPath();
+                ctx.arc(target.x - 5, target.y - 5, 4, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (target.type === 'special') {
+                // 星星目标
+                const gradient = ctx.createRadialGradient(target.x, target.y, 0, target.x, target.y, target.radius);
+                gradient.addColorStop(0, '#FEF3C7');
+                gradient.addColorStop(0.5, '#FECA57');
+                gradient.addColorStop(1, '#F59E0B');
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                // Star shine
+                ctx.fillStyle = 'rgba(255,255,255,0.8)';
+                ctx.beginPath();
+                ctx.arc(target.x - 4, target.y - 4, 3, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // 普通目标 - 渐变效果
+                const gradient = ctx.createRadialGradient(target.x - target.radius * 0.3, target.y - target.radius * 0.3, 0, target.x, target.y, target.radius);
+                gradient.addColorStop(0, target.color);
+                gradient.addColorStop(1, shadeColor(target.color, -30));
+                ctx.fillStyle = gradient;
+                ctx.fill();
+                // Inner shine
+                ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                ctx.beginPath();
+                ctx.arc(target.x - target.radius * 0.3, target.y - target.radius * 0.3, target.radius * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+                // Border
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // Show point value with shadow
+            if (target.type !== 'obstacle') {
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                ctx.shadowBlur = 4;
+                ctx.fillText(target.points, target.x, target.y);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // 辅助函数：调整颜色亮度
+        function shadeColor(color, percent) {
+            let num = parseInt(color.replace('#', ''), 16);
+            let amt = Math.round(2.55 * percent);
+            let R = (num >> 16) + amt;
+            let G = (num >> 8 & 0x00FF) + amt;
+            let B = (num & 0x0000FF) + amt;
+            return '#' + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 + (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 + (B < 255 ? B < 1 ? 0 : B : 255)).toString(16).slice(1);
+        }
+
+        function drawBall(ball) {
+            // Trail with glow effect
+            for (let i = 0; i < ball.trail.length; i++) {
+                const alpha = i / ball.trail.length * 0.6;
+                const size = ball.radius * (i / ball.trail.length);
+                ctx.beginPath();
+                ctx.arc(ball.trail[i].x, ball.trail[i].y, size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255,107,107,${alpha})`;
+                ctx.fill();
+            }
+
+            // Ball body with 3D gradient effect
+            const gradient = ctx.createRadialGradient(ball.x - ball.radius * 0.3, ball.y - ball.radius * 0.3, 0, ball.x, ball.y, ball.radius);
+            gradient.addColorStop(0, '#FFB6C1');
+            gradient.addColorStop(0.5, '#FF6B6B');
+            gradient.addColorStop(1, '#C0392B');
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+
+            // Shine effect
+            ctx.beginPath();
+            ctx.arc(ball.x - ball.radius * 0.3, ball.y - ball.radius * 0.3, ball.radius * 0.3, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.4)';
+            ctx.fill();
+
+            // 根据球类型显示特殊效果
+            if (ball.type && ball.type !== 'normal') {
+                ctx.beginPath();
+                ctx.arc(ball.x, ball.y, ball.radius + 4, 0, Math.PI * 2);
+                ctx.lineWidth = 3;
+                const colors = {
+                    'multiball': '#4ECDC4',
+                    'shield': '#FFD700',
+                    'freeze': '#87CEEB',
+                    'bomb': '#FF4500'
+                };
+                ctx.strokeStyle = colors[ball.type] || '#fff';
+                ctx.stroke();
+                // Glow effect for special balls
+                ctx.shadowColor = colors[ball.type];
+                ctx.shadowBlur = 15;
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function drawSlingshot() {
+            const slingshot = gameState.slingshot;
+
+            // 弹弓底座 - Y形
+            ctx.strokeStyle = '#8B4513';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+
+            ctx.beginPath();
+            // 主杆
+            ctx.moveTo(slingshot.x, slingshot.y + 30);
+            ctx.lineTo(slingshot.x, slingshot.y - 10);
+            // 左叉
+            ctx.moveTo(slingshot.x, slingshot.y - 10);
+            ctx.lineTo(slingshot.x - 25, slingshot.y - 30);
+            // 右叉
+            ctx.moveTo(slingshot.x, slingshot.y - 10);
+            ctx.lineTo(slingshot.x + 25, slingshot.y - 30);
+            ctx.stroke();
+
+            // 皮筋
+            ctx.strokeStyle = '#FF6B6B';
+            ctx.lineWidth = 3;
+
+            const leftX = slingshot.pulling ? slingshot.pullX : slingshot.x - 25;
+            const leftY = slingshot.pulling ? slingshot.pullY : slingshot.y - 30;
+            const rightX = slingshot.pulling ? slingshot.pullX : slingshot.x + 25;
+            const rightY = slingshot.pulling ? slingshot.pullY : slingshot.y - 30;
+
+            ctx.beginPath();
+            ctx.moveTo(slingshot.x - 25, slingshot.y - 30);
+            ctx.lineTo(leftX, leftY);
+            ctx.lineTo(rightX, rightY);
+            ctx.lineTo(slingshot.x + 25, slingshot.y - 30);
+            ctx.stroke();
+
+            // 弹珠在皮筋上
+            if (slingshot.pulling) {
+                ctx.fillStyle = '#FF6B6B';
+                ctx.beginPath();
+                ctx.arc(slingshot.pullX, slingshot.pullY, 12, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawAimLine() {
+            const slingshot = gameState.slingshot;
+            const dx = slingshot.x - slingshot.pullX;
+            const dy = slingshot.y - slingshot.pullY;
+            const power = Math.min(Math.sqrt(dx * dx + dy * dy), CONFIG.MAX_POWER);
+
+            // 计算发射角度 - 与mouseup时shootBall计算一致
+            const angle = Math.atan2(-dy, dx);
+            const vx = Math.cos(angle) * power * 0.6;
+            const vy = -Math.sin(angle) * power * 0.6;
+
+            // 预测抛物线轨迹（与物理引擎一致）
+            ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 8]);
+            ctx.beginPath();
+            ctx.moveTo(slingshot.x, slingshot.y);
+
+            let x = slingshot.x;
+            let y = slingshot.y;
+            for (let t = 0; t < 60; t++) {
+                x = slingshot.x + vx * t;
+                y = slingshot.y + vy * t + 0.5 * CONFIG.GRAVITY * t * t;
+                if (y > CONFIG.CANVAS_HEIGHT || x < 0 || x > CONFIG.CANVAS_WIDTH) break;
+                ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // ==================== Particles ====================
+        let particles = [];
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 10; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: randomRange(-5, 5),
+                    vy: randomRange(-5, 5),
+                    radius: randomRange(3, 6),
+                    color: color,
+                    life: 1
+                });
+            }
+        }
+
+        function createExplosion(x, y, color) {
+            for (let i = 0; i < 20; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: randomRange(-10, 10),
+                    vy: randomRange(-10, 10),
+                    radius: randomRange(5, 12),
+                    color: color,
+                    life: 1
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.2;
+                p.life -= 0.03;
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawParticles() {
+            for (const p of particles) {
+                ctx.globalAlpha = p.life;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // ==================== Input Handling ====================
+        let isDragging = false;
+
+        function setupInputHandlers() {
+            if (!canvas) return;
+
+            canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // 检查是否点击在弹弓附近
+            const slingshot = gameState.slingshot;
+            const dist = Math.sqrt((x - slingshot.x) ** 2 + (y - slingshot.y) ** 2);
+
+            if (dist < 100) {
+                isDragging = true;
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const slingshot = gameState.slingshot;
+            const dx = x - slingshot.x;
+            const dy = y - slingshot.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist > 0) {
+                const maxPull = 150;
+                const pullDist = Math.min(dist, maxPull);
+                slingshot.pullX = slingshot.x + (dx / dist) * pullDist;
+                slingshot.pullY = slingshot.y + (dy / dist) * pullDist;
+                slingshot.pulling = true;
+            }
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+
+            const slingshot = gameState.slingshot;
+            if (slingshot.pulling) {
+                const dx = slingshot.x - slingshot.pullX;
+                const dy = slingshot.y - slingshot.pullY;
+                shootBall(dx, dy);
+            }
+            slingshot.pulling = false;
+            slingshot.pullX = 0;
+            slingshot.pullY = 0;
+        });
+
+        // Touch support
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+
+            const slingshot = gameState.slingshot;
+            const dist = Math.sqrt((x - slingshot.x) ** 2 + (y - slingshot.y) ** 2);
+
+            if (dist < 100) {
+                isDragging = true;
+            }
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!isDragging) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+
+            const slingshot = gameState.slingshot;
+            const dx = x - slingshot.x;
+            const dy = y - slingshot.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist > 0) {
+                const maxPull = 150;
+                const pullDist = Math.min(dist, maxPull);
+                slingshot.pullX = slingshot.x + (dx / dist) * pullDist;
+                slingshot.pullY = slingshot.y + (dy / dist) * pullDist;
+                slingshot.pulling = true;
+            }
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (!isDragging || !dragStartPos) return;
+            isDragging = false;
+            dragStartPos = null;
+            gameState.slingshot.pulling = false;
+        });
+        }
+
+        // ==================== Game Loop ====================
+        let gameRunning = false;
+        let frameCount = 0;
+
+        function gameLoop() {
+            frameCount++;
+            if (gameState.currentScreen !== 'game') return;
+
+            // 安全检查：防止无限循环
+            try {
+                updatePhysics();
+                updateParticles();
+                render();
+                updateUI();
+            } catch (e) {
+                console.error('Game loop error:', e);
+                return;
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateUI() {
+            document.getElementById('scoreValue').textContent = gameState.score;
+            document.getElementById('levelValue').textContent = gameState.currentLevel;
+            document.getElementById('shotsValue').textContent = gameState.shotsLeft;
+            // 显示目标分数
+            // 目标分数更高，需要精准射击
+            const targetScore = CONFIG.BASE_TARGET_SCORE + gameState.currentLevel * 60 + Math.floor(gameState.currentLevel * gameState.currentLevel * 1.5);
+            document.getElementById('targetScore').textContent = targetScore;
+            // 显示时间
+            if (gameState.currentScreen === 'game' && gameState.startTime) {
+                const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+                gameState.timeLeft = Math.max(0, CONFIG.LEVEL_TIME - elapsed);
+                document.getElementById('timeValue').textContent = gameState.timeLeft;
+            }
+            // 显示连击
+            const comboDisplay = document.getElementById('comboDisplay');
+            if (gameState.combo > 1) {
+                comboDisplay.style.display = 'block';
+                document.getElementById('comboValue').textContent = gameState.combo;
+            } else {
+                comboDisplay.style.display = 'none';
+            }
+            // 显示特殊球类型
+            const powerupDisplay = document.getElementById('powerupDisplay');
+            const activePowerups = gameState.balls.filter(b => b.type && b.type !== 'normal');
+            if (activePowerups.length > 0) {
+                const types = [...new Set(activePowerups.map(b => b.type))];
+                const names = { multiball: '⚡分裂球', shield: '🛡️护盾球', freeze: '❄️冰冻球', bomb: '💣炸弹' };
+                document.getElementById('powerupText').textContent = types.map(t => names[t]).join(' ');
+                powerupDisplay.style.display = 'block';
+            } else {
+                powerupDisplay.style.display = 'none';
+            }
+            // 检查得分阶段
+            checkMilestones();
+        }
+
+        // 检查得分阶段并发放奖励
+        function checkMilestones() {
+            if (gameState.currentScreen !== 'game') return;
+
+            for (const m of CONFIG.MILESTONES) {
+                if (gameState.score >= m.score && !gameState.reachedMilestones.includes(m.score)) {
+                    gameState.reachedMilestones.push(m.score);
+                    gameState.currentReward = m;
+                    applyReward(m);
+                    showMilestoneToast(m);
+                }
+            }
+        }
+
+        // 应用奖励效果
+        function applyReward(milestone) {
+            if (!gameState.petBonus) {
+                gameState.petBonus = { extraShots: 0, scoreMultiplier: 1 };
+            }
+
+            // 根据奖励类型应用效果
+            if (milestone.reward.includes('+1发') || milestone.reward.includes('+2发') || milestone.reward.includes('+3发')) {
+                const shots = parseInt(milestone.reward.match(/\+/)[1]);
+                gameState.petBonus.extraShots += shots;
+                gameState.shotsLeft += shots;
+            } else if (milestone.reward.includes('倍分')) {
+                const mult = parseInt(milestone.reward.match(/\d+/)[0]);
+                gameState.petBonus.scoreMultiplier *= mult;
+            }
+        }
+
+        // 显示阶段达成提示
+        function showMilestoneToast(m) {
+            const container = document.getElementById('gameContainer');
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);
+                background:${m.color};color:white;padding:15px 30px;border-radius:20px;
+                font-size:24px;font-weight:bold;z-index:300;animation: popIn 0.5s ease;
+                box-shadow:0 0 30px ${m.color};
+            `;
+            toast.textContent = `🎉 达成！${m.reward}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        // ==================== Screens ====================
+        function showLevelSelect() {
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('levelScreen').style.display = 'flex';
+
+            const grid = document.getElementById('levelGrid');
+            grid.innerHTML = '';
+
+            const maxLevel = Math.max(1, gameState.levelData.maxLevel || 1);
+            const totalLevels = 99999; // 无限关卡
+
+            for (let i = 1; i <= Math.min(totalLevels, maxLevel + 20); i++) {
+                const btn = document.createElement('div');
+                btn.className = 'level-btn' + (i > maxLevel ? ' locked' : '');
+
+                if (i <= maxLevel) {
+                    const stars = gameState.levelData[i]?.stars || 0;
+                    const displayNum = i <= 100 ? i : (i - 100) + '∞';
+                    btn.innerHTML = `<span class="level-num">${i}</span><span class="stars">${'⭐'.repeat(stars)}</span>`;
+                    btn.onclick = () => startGame(i);
+                } else {
+                    btn.innerHTML = `<span class="level-num">🔒</span>`;
+                }
+
+                grid.appendChild(btn);
+            }
+
+            // 显示已通关总数
+            if (maxLevel > 100) {
+                const infoDiv = document.createElement('div');
+                infoDiv.style.cssText = 'width:100%;text-align:center;padding:15px;color:#888;font-size:14px;';
+                infoDiv.textContent = `已解锁 ${maxLevel - 100} 关无限模式关卡`;
+                grid.appendChild(infoDiv);
+            }
+        }
+
+        function showWinScreen() {
+            gameState.currentScreen = 'win';
+
+            // Calculate stars
+            let stars = 1;
+            for (let i = 0; i < CONFIG.STARS_THRESHOLDS.length; i++) {
+                if (gameState.score >= CONFIG.STARS_THRESHOLDS[i]) {
+                    stars = i + 2;
+                }
+            }
+
+            // Save progress
+            const level = gameState.currentLevel;
+            if (!gameState.levelData[level] || gameState.levelData[level].stars < stars) {
+                gameState.levelData[level] = { stars, score: gameState.score };
+            }
+            // 记录最高分
+            if (!gameState.levelData[level] || gameState.levelData[level].bestScore < gameState.score) {
+                gameState.levelData[level] = gameState.levelData[level] || {};
+                gameState.levelData[level].bestScore = gameState.score;
+            }
+            if (!gameState.levelData.maxLevel || level + 1 > gameState.levelData.maxLevel) {
+                gameState.levelData.maxLevel = Math.min(level + 1, 100);
+            }
+            saveData();
+
+            // 100%获得萌宠
+            let newPet = null;
+            let isEvolution = false;
+            const availablePets = PETS.filter(p => !gameState.unlockedPets.includes(p.id));
+            if (availablePets.length > 0) {
+                newPet = availablePets[Math.floor(Math.random() * availablePets.length)];
+                gameState.petEggs.push(newPet.id);
+                gameState.unlockedPets.push(newPet.id);
+                // 初始化收集数量为1
+                gameState.petCollection[newPet.id] = 1;
+            } else {
+                // 已全部解锁，随机给一个
+                newPet = PETS[Math.floor(Math.random() * PETS.length)];
+                // 当前数量（-1表示已进化，>1表示有额外加成）
+                let currentCount = gameState.petCollection[newPet.id] || 0;
+                // 如果未进化且有1个，就可以进化
+                if (currentCount === 1 && newPet.evolved) {
+                    isEvolution = true;
+                    gameState.petCollection[newPet.id] = -1; // -1表示已进化
+                } else if (currentCount === -1) {
+                    // 已进化的宠物再次获得，增加属性加成
+                    gameState.petCollection[newPet.id] = 100; // 100表示满级，每次+5%属性
+                } else if (currentCount > 1 && currentCount < 100) {
+                    // 已有加成，继续增加
+                    gameState.petCollection[newPet.id] = Math.min(currentCount + 5, 100);
+                } else if (currentCount === 0) {
+                    gameState.petCollection[newPet.id] = 1;
+                }
+            }
+
+            saveData();
+
+            // Show result
+            document.getElementById('resultTitle').textContent = '恭喜过关！';
+            document.getElementById('resultScore').textContent = gameState.score;
+            document.getElementById('resultStars').textContent = '⭐'.repeat(stars);
+            // 显示萌宠（进化后显示进化形态）
+            const displayPet = isEvolution ? PETS.find(p => p.id === newPet.id) : newPet;
+            document.getElementById('petEgg').textContent = isEvolution && displayPet.evolved ? displayPet.evolved : displayPet.emoji;
+            if (isEvolution) {
+                document.getElementById('petMessage').textContent = `恭喜！${displayPet.name}进化为${displayPet.evolved}！`;
+            } else {
+                document.getElementById('petMessage').textContent = newPet ? `获得新萌宠：${newPet.name}！` : '';
+            }
+            // 显示下一关按钮，隐藏重试按钮
+            document.getElementById('btnNext').style.display = 'inline-block';
+            document.getElementById('btnRetry').style.display = 'none';
+            document.getElementById('gameOverScreen').style.display = 'flex';
+            document.getElementById('gameUI').style.display = 'none';
+        }
+
+        function showLoseScreen() {
+            gameState.currentScreen = 'lose';
+
+            // 目标分数
+            // 目标分数更高，需要精准射击
+            const targetScore = CONFIG.BASE_TARGET_SCORE + gameState.currentLevel * 60 + Math.floor(gameState.currentLevel * gameState.currentLevel * 1.5);
+            document.getElementById('resultTitle').textContent = '挑战失败';
+            document.getElementById('resultScore').textContent = `${gameState.score} / ${targetScore}`;
+            document.getElementById('resultStars').textContent = '💔';
+            document.getElementById('petEgg').textContent = '😢';
+            document.getElementById('petMessage').textContent = '分数不够，再试试！';
+            // 显示重试按钮，隐藏下一关按钮
+            document.getElementById('btnNext').style.display = 'none';
+            document.getElementById('btnRetry').style.display = 'inline-block';
+            document.getElementById('gameOverScreen').style.display = 'flex';
+            document.getElementById('gameUI').style.display = 'none';
+        }
+
+        function nextLevel() {
+            document.getElementById('gameOverScreen').style.display = 'none';
+            startGame(gameState.currentLevel + 1);
+        }
+
+        function retryLevel() {
+            document.getElementById('gameOverScreen').style.display = 'none';
+            startGame(gameState.currentLevel);
+        }
+
+        function backToMenu() {
+            gameState.currentScreen = 'menu';
+            document.getElementById('menuScreen').style.display = 'flex';
+            document.getElementById('levelScreen').style.display = 'none';
+            document.getElementById('gameOverScreen').style.display = 'none';
+            document.getElementById('gameUI').style.display = 'none';
+            document.getElementById('islandScreen').style.display = 'none';
+            document.getElementById('petCollectionScreen').style.display = 'none';
+            // 显示萌宠收集数量
+            updatePetCountDisplay();
+        }
+
+        // 更新萌宠数量显示
+        function updatePetCountDisplay() {
+            try {
+                const display = document.getElementById('petCountDisplay');
+                if (display && gameState.unlockedPets && gameState.unlockedPets.length > 0) {
+                    display.textContent = `已收集 ${gameState.unlockedPets.length}/24 种萌宠`;
+                } else if (display) {
+                    display.textContent = '';
+                }
+            } catch (e) {}
+        }
+
+        // 萌宠图鉴界面
+        function showPetCollection() {
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('petCollectionScreen').style.display = 'flex';
+            renderPetCollectionScreen();
+        }
+
+        function renderPetCollectionScreen() {
+            const grid = document.getElementById('petCollectionGrid');
+            grid.innerHTML = '';
+            PETS.forEach(pet => {
+                const count = gameState.petCollection[pet.id] || 0;
+                const isUnlocked = gameState.unlockedPets.includes(pet.id);
+                const isEvolved = count === -1 && pet.evolved;
+                const displayEmoji = isEvolved ? pet.evolved : pet.emoji;
+                const div = document.createElement('div');
+                div.style.cssText = 'text-align:center;padding:10px;background:rgba(255,255,255,0.1);border-radius:10px;margin:5px;';
+                div.innerHTML = `
+                    <div style="font-size:40px;">${isUnlocked ? displayEmoji : '❓'}</div>
+                    <div style="color:white;font-size:14px;">${pet.name}${isEvolved ? '⭐' : ''}</div>
+                    <div style="color:#FFD700;font-size:12px;">${isUnlocked ? (isEvolved ? '已进化' : `x${count}`) : '未解锁'}</div>
+                    <div style="color:${getRarityColor(pet.rarity)};font-size:12px;">${pet.rarity}</div>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function getRarityColor(rarity) {
+            const colors = { common: '#A0A0A0', rare: '#4ECDC4', epic: '#FECA57', legendary: '#FF6B6B' };
+            return colors[rarity] || '#fff';
+        }
+
+        // ==================== Island Screen ====================
+        let islandPets = [];
+        let islandDecorations = [];
+        let islandRunning = false;
+
+        function showIsland() {
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('islandScreen').style.display = 'block';
+
+            // 渲染萌宠列表
+            const listContainer = document.getElementById('islandPetList');
+            listContainer.innerHTML = '';
+
+            if (!gameState.unlockedPets || gameState.unlockedPets.length === 0) {
+                listContainer.innerHTML = '<div style="text-align:center;padding:30px;color:#666;font-size:16px;">🐣 快去通关收集萌宠吧！</div>';
+            } else {
+                gameState.unlockedPets.forEach(petId => {
+                    const pet = PETS.find(p => p.id === petId);
+                    if (pet) {
+                        const petCount = gameState.petCollection[pet.id] || 0;
+                        const isEvolved = petCount === -1;
+                        const isMaxLevel = petCount === 100;
+                        const displayEmoji = isMaxLevel ? '👑' : (isEvolved && pet.evolved ? pet.evolved : pet.emoji);
+
+                        const petDiv = document.createElement('div');
+                        petDiv.style.cssText = 'width:70px;height:85px;background:rgba(255,255,255,0.9);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,0.15);cursor:pointer;transition:transform 0.2s;';
+                        petDiv.innerHTML = `
+                            <div style="font-size:36px;${isMaxLevel ? 'text-shadow:0 0 15px #FFD700;' : (isEvolved ? 'text-shadow:0 0 10px ' + RARITY_COLORS[pet.rarity] + ';' : '')}">${displayEmoji}</div>
+                            <div style="font-size:11px;color:${RARITY_COLORS[pet.rarity]};font-weight:bold;">${pet.name}</div>
+                            <div style="font-size:10px;color:#888;">${isMaxLevel ? '💎满级' : (isEvolved ? '⭐进化' : (petCount > 1 ? `+${petCount}%` : ''))}</div>
+                        `;
+                        petDiv.onclick = () => showPetDetail(pet);
+                        listContainer.appendChild(petDiv);
+                    }
+                });
+            }
+        }
+
+        function renderIsland() {
+            if (!islandRunning) return;
+
+            const ctx = islandCtx;
+            const canvas = islandCanvas;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // ==================== 粉色可爱天空 ====================
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGradient.addColorStop(0, '#FFB6C1');  // 浅粉
+            skyGradient.addColorStop(0.3, '#FFCCE5'); // 粉白
+            skyGradient.addColorStop(0.6, '#E8F5E9'); // 浅绿
+            skyGradient.addColorStop(1, '#98D8C8');  // 薄荷绿
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 彩虹
+            const rainbowColors = ['#FF6B6B', '#FFB347', '#FFE66D', '#4ECDC4', '#6B8DD6', '#9B59B6'];
+            rainbowColors.forEach((color, i) => {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 4;
+                ctx.globalAlpha = 0.4;
+                ctx.beginPath();
+                ctx.arc(canvas.width - 100, 120, 30 + i * 6, Math.PI, 0);
+                ctx.stroke();
+            });
+            ctx.globalAlpha = 1;
+
+            // ==================== 可爱太阳 ====================
+            const time = Date.now() / 1000;
+            // 太阳光晕
+            const sunGradient = ctx.createRadialGradient(canvas.width - 70, 50, 0, canvas.width - 70, 50, 60);
+            sunGradient.addColorStop(0, '#FFE66D');
+            sunGradient.addColorStop(0.5, '#FFD93D');
+            sunGradient.addColorStop(1, 'rgba(255,217,61,0)');
+            ctx.fillStyle = sunGradient;
+            ctx.beginPath();
+            ctx.arc(canvas.width - 70, 50, 60, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 太阳本体
+            ctx.fillStyle = '#FFD93D';
+            ctx.beginPath();
+            ctx.arc(canvas.width - 70, 50, 30, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 太阳FACE
+            ctx.fillStyle = '#FF9F43';
+            // 眼睛
+            ctx.beginPath();
+            ctx.arc(canvas.width - 80, 45, 3, 0, Math.PI * 2);
+            ctx.arc(canvas.width - 60, 45, 3, 0, Math.PI * 2);
+            ctx.fill();
+            // 笑脸
+            ctx.beginPath();
+            ctx.arc(canvas.width - 70, 50, 10, 0.2 * Math.PI, 0.8 * Math.PI);
+            ctx.stroke();
+
+            // ==================== 漂浮云朵 ====================
+            ctx.fillStyle = 'rgba(255,255,255,0.9)';
+            drawIslandCloud(ctx, 50, 60 + Math.sin(time) * 5, 25);
+            drawIslandCloud(ctx, 120, 80 + Math.sin(time + 1) * 8, 30);
+            drawIslandCloud(ctx, 220, 50 + Math.sin(time + 2) * 6, 28);
+            drawIslandCloud(ctx, 320, 70 + Math.sin(time + 3) * 7, 32);
+            drawIslandCloud(ctx, 400, 55 + Math.sin(time + 4) * 5, 26);
+
+            // ==================== 岛屿基础 ====================
+            // 岛屿阴影
+            ctx.fillStyle = 'rgba(0,0,0,0.1)';
+            ctx.beginPath();
+            ctx.ellipse(canvas.width / 2, canvas.height - 30, canvas.width * 0.72, 50, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 主岛屿草地
+            const islandGradient = ctx.createRadialGradient(canvas.width/2, canvas.height - 80, 0, canvas.width/2, canvas.height - 50, canvas.width * 0.7);
+            islandGradient.addColorStop(0, '#7BC96F');
+            islandGradient.addColorStop(0.7, '#5D8A2F');
+            islandGradient.addColorStop(1, '#4A7A23');
+            ctx.fillStyle = islandGradient;
+            ctx.beginPath();
+            ctx.ellipse(canvas.width / 2, canvas.height - 50, canvas.width * 0.7, 90, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 沙滩边缘
+            ctx.fillStyle = '#FFE4B5';
+            ctx.beginPath();
+            ctx.ellipse(canvas.width / 2, canvas.height - 35, canvas.width * 0.65, 35, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // ==================== 装饰物 ====================
+            // 彩色小花
+            const flowerColors = ['#FF6B6B', '#FECA57', '#FF9FF3', '#54A0FF', '#5F27CD'];
+            for (let i = 0; i < 12; i++) {
+                const fx = 40 + (i % 6) * 70 + (i % 3) * 15;
+                const fy = canvas.height - 55 + Math.floor(i / 6) * 20;
+                ctx.fillStyle = flowerColors[i % flowerColors.length];
+                // 花瓣
+                for (let j = 0; j < 5; j++) {
+                    const angle = (j / 5) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.arc(fx + Math.cos(angle) * 6, fy + Math.sin(angle) * 6, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                // 花心
+                ctx.fillStyle = '#FFE66D';
+                ctx.beginPath();
+                ctx.arc(fx, fy, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = flowerColors[(i + 1) % flowerColors.length];
+            }
+
+            // ==================== 树木 - 移到两边 ====================
+            drawTree(ctx, canvas.width * 0.1, canvas.height - 90);
+            drawTree(ctx, canvas.width * 0.9, canvas.height - 100);
+
+            // ==================== 萌宠展示 ====================
+            islandPets.forEach((pet, i) => {
+                // 更新动画 - 轻微弹跳
+                pet.bounce += 0.08;
+                const bounceOffset = Math.sin(pet.bounce) * 3;
+
+                const x = pet.x;
+                const y = pet.y + bounceOffset;
+
+                ctx.save();
+
+                // 宠物名字背景框
+                ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                ctx.beginPath();
+                ctx.roundRect(x - 28, y + 28, 56, 18, 8);
+                ctx.fill();
+
+                // 宠物名字
+                ctx.font = 'bold 11px Microsoft YaHei';
+                ctx.fillStyle = '#333';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(pet.name, x, y + 37);
+
+                // 宠物本体 - 不透明实心
+                ctx.font = '44px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // 满级/进化发光效果
+                if (pet.isMaxLevel) {
+                    ctx.shadowColor = '#FFD700';
+                    ctx.shadowBlur = 20;
+                } else if (pet.isEvolved) {
+                    ctx.shadowColor = RARITY_COLORS[pet.rarity];
+                    ctx.shadowBlur = 15;
+                } else {
+                    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                    ctx.shadowBlur = 5;
+                }
+
+                ctx.fillText(pet.emoji, x, y + 5);
+                ctx.shadowBlur = 0;
+
+                ctx.restore();
+            });
+
+            // 如果没有宠物，显示可爱提示
+            if (islandPets.length === 0) {
+                ctx.font = 'bold 18px Microsoft YaHei';
+                ctx.fillStyle = '#FF6B6B';
+                ctx.textAlign = 'center';
+                ctx.fillText('🐣 快去通关收集萌宠吧！', canvas.width / 2, canvas.height - 90);
+
+                // 空缺的蛋形状提示
+                ctx.font = '40px Arial';
+                ctx.fillText('🥚', canvas.width / 2 - 30, canvas.height - 60);
+                ctx.fillText('🥚', canvas.width / 2 + 30, canvas.height - 55);
+            }
+
+            requestAnimationFrame(renderIsland);
+        }
+
+        // 停止岛屿动画
+        function stopIsland() {
+            islandRunning = false;
+        }
+
+        function drawIslandCloud(ctx, x, y, size) {
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.arc(x + size * 0.7, y - size * 0.3, size * 0.8, 0, Math.PI * 2);
+            ctx.arc(x + size * 1.3, y, size * 0.7, 0, Math.PI * 2);
+            ctx.arc(x + size * 0.5, y + size * 0.3, size * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawTree(ctx, x, y) {
+            // 树干渐变
+            const trunkGradient = ctx.createLinearGradient(x - 8, 0, x + 8, 0);
+            trunkGradient.addColorStop(0, '#8B4513');
+            trunkGradient.addColorStop(0.5, '#A0522D');
+            trunkGradient.addColorStop(1, '#6B3510');
+            ctx.fillStyle = trunkGradient;
+            ctx.fillRect(x - 10, y, 20, 50);
+
+            // 树叶层1
+            ctx.fillStyle = '#228B22';
+            ctx.beginPath();
+            ctx.arc(x, y - 20, 35, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 树叶层2
+            ctx.fillStyle = '#32CD32';
+            ctx.beginPath();
+            ctx.arc(x - 20, y - 10, 25, 0, Math.PI * 2);
+            ctx.arc(x + 20, y - 10, 25, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 树叶高光
+            ctx.fillStyle = 'rgba(255,255,255,0.2)';
+            ctx.beginPath();
+            ctx.arc(x - 10, y - 30, 15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 果实/花朵
+            const fruitColors = ['#FF6B6B', '#FECA57', '#FF9FF3'];
+            for (let i = 0; i < 3; i++) {
+                ctx.fillStyle = fruitColors[i];
+                ctx.beginPath();
+                ctx.arc(x - 15 + i * 15, y - 35, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawFlower(ctx, x, y) {
+            const colors = ['#FF6B6B', '#FECA57', '#FF9FF3', '#fff'];
+            ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+                const angle = (i / 5) * Math.PI * 2;
+                ctx.arc(x + Math.cos(angle) * 8, y + Math.sin(angle) * 8, 6, 0, Math.PI * 2);
+            }
+            ctx.fill();
+            ctx.fillStyle = '#FFD93D';
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function renderPetCollection() {
+            const container = document.getElementById('petCollection');
+            container.innerHTML = '';
+
+            PETS.forEach(pet => {
+                const div = document.createElement('div');
+                const unlocked = gameState.unlockedPets.includes(pet.id);
+
+                if (unlocked) {
+                    div.innerHTML = `
+                        <div style="font-size:28px;">${pet.emoji}</div>
+                        <div style="font-size:10px;color:${RARITY_COLORS[pet.rarity]}">${pet.name}</div>
+                        <div style="font-size:9px;color:#888">${pet.hp}❤️ ${pet.atk}⚔️</div>
+                    `;
+                    div.style.cursor = 'pointer';
+                    div.onclick = () => showPetDetail(pet);
+                } else {
+                    div.innerHTML = `
+                        <div style="font-size:28px;">❓</div>
+                        <div style="font-size:10px;color:#666">???</div>
+                    `;
+                }
+
+                div.style.cssText = 'width:70px;height:70px;background:rgba(255,255,255,0.1);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;';
+                container.appendChild(div);
+            });
+        }
+
+        // 显示萌宠详情弹窗
+        function showPetDetail(pet) {
+            document.getElementById('petModalEmoji').textContent = pet.emoji;
+            document.getElementById('petModalName').textContent = pet.name;
+            document.getElementById('petModalRarity').textContent = pet.rarity;
+            document.getElementById('petModalRarity').style.color = RARITY_COLORS[pet.rarity];
+            document.getElementById('petModalHp').textContent = pet.hp;
+            document.getElementById('petModalAtk').textContent = pet.atk;
+            document.getElementById('petModalSkill').textContent = pet.skill;
+            document.getElementById('petModal').style.display = 'flex';
+        }
+
+        // 萌宠特写界面
+        function showPetIntro(pet, isEvolved) {
+            const intro = document.getElementById('petIntro');
+            if (!intro) return;
+
+            // 获取宠物当前等级
+            const count = gameState.petCollection[pet.id] || 0;
+            const isMaxLevel = count === 100;
+            const displayEmoji = (isEvolved && pet.evolved) ? pet.evolved : pet.emoji;
+
+            // 计算属性加成
+            let atkMult = 1, hpMult = 1;
+            if (isMaxLevel) {
+                atkMult = 2; hpMult = 2;
+            } else if (isEvolved) {
+                atkMult = 1.5; hpMult = 1.5;
+            } else if (count > 1) {
+                atkMult = 1 + count / 100;
+                hpMult = 1 + count / 100;
+            }
+
+            const levelText = isMaxLevel ? '💎满级' : (isEvolved ? '⭐进化' : (count > 1 ? `+${count}%` : ''));
+
+            intro.innerHTML = `
+                <div style="text-align:center;animation: popIn 0.5s ease;">
+                    <div style="font-size:100px;filter:drop-shadow(0 0 20px gold);">${displayEmoji}</div>
+                    <h2 style="color:#333;margin:10px 0;">${pet.name} ${levelText}</h2>
+                    <div style="color:${RARITY_COLORS[pet.rarity]};margin-bottom:15px;">${pet.rarity} ${isMaxLevel ? '👑' : (isEvolved ? '⭐⭐⭐' : '⭐')}</div>
+                    <div style="display:flex;justify-content:center;gap:30px;margin:20px 0;">
+                        <div><div style="font-size:30px;">❤️</div><div style="font-size:18px;color:#ff6b6b;">${Math.floor(pet.hp * hpMult)}</div></div>
+                        <div><div style="font-size:30px;">⚔️</div><div style="font-size:18px;color:#4ECDC4;">${Math.floor(pet.atk * atkMult)}</div></div>
+                    </div>
+                    <div style="background:#f0f0f0;padding:10px;border-radius:10px;margin:10px 20px;">
+                        <div style="font-size:14px;color:#888;">技能</div>
+                        <div style="font-size:18px;color:#333;">${pet.skill}</div>
+                    </div>
+                </div>
+            `;
+            intro.style.display = 'flex';
+
+            // 2.5秒后自动开始游戏
+            setTimeout(() => {
+                intro.style.display = 'none';
+            }, 2500);
+        }
+
+        // 显示萌宠选择界面
+        function showPetSelectModal(level) {
+            const container = document.getElementById('petSelectList');
+            container.innerHTML = '';
+
+            gameState.unlockedPets.forEach(petId => {
+                const pet = PETS.find(p => p.id === petId);
+                if (!pet) return;
+
+                // 检查宠物状态
+                const count = gameState.petCollection[pet.id] || 0;
+                const isEvolved = count === -1 && pet.evolved;
+                const isMaxLevel = count === 100; // 满级
+                const displayEmoji = isEvolved ? pet.evolved : pet.emoji;
+
+                // 进化后属性提升50%，满级额外+100%，普通加成按百分比
+                let atkBoost = 1;
+                let hpBoost = 1;
+                if (isMaxLevel) {
+                    atkBoost = 2; // 满级2倍
+                    hpBoost = 2;
+                } else if (isEvolved) {
+                    atkBoost = 1.5;
+                    hpBoost = 1.5;
+                } else if (count > 1) {
+                    atkBoost = 1 + count / 100; // 每次+1%
+                    hpBoost = 1 + count / 100;
+                }
+
+                const extraShots = Math.floor(pet.atk * atkBoost / 20);
+                const scoreMult = 1 + (pet.hp * hpBoost) / 500;
+                const levelName = isMaxLevel ? '💎满级' : (isEvolved ? '(进化)' : (count > 1 ? `+${count}%` : ''));
+
+                const div = document.createElement('div');
+                div.style.cssText = 'width:70px;height:85px;background:rgba(255,255,255,0.9);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;margin:5px;';
+                div.innerHTML = `
+                    <div style="font-size:30px;">${displayEmoji}${isMaxLevel ? '👑' : (isEvolved ? '⭐' : '')}</div>
+                    <div style="font-size:12px;color:${RARITY_COLORS[pet.rarity]}">${pet.name}${levelName}</div>
+                    <div style="font-size:10px;color:${isMaxLevel ? '#ff6b6b' : (isEvolved ? '#ff6b6b' : '#666')}">+${extraShots}发 ${Math.round((scoreMult-1)*100)}%分</div>
+                `;
+                div.onclick = () => startGameLevel(level, pet, isEvolved);
+                container.appendChild(div);
+            });
+
+            document.getElementById('petSelectModal').style.display = 'flex';
+        }
+
+        // ==================== Toast Notifications ====================
+        function showToast(message) {
+            const existing = document.querySelector('.toast');
+            if (existing) existing.remove();
+
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.textContent = message;
+            document.getElementById('gameContainer').appendChild(toast);
+
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        // ==================== Initialize ====================
+        // 确保所有按钮函数在全局作用域可用
+        // 先定义一个基础的startGame函数
+        window.startGame = function(level) {
+            // 如果没有指定关卡，从最高关卡开始
+            if (!level || level === 1) {
+                level = (gameState.levelData && gameState.levelData.maxLevel) || 1;
+            }
+            if (gameState.unlockedPets && gameState.unlockedPets.length > 0) {
+                showPetSelectModal(level);
+            } else {
+                startGameLevel(level);
+            }
+        };
+        window.startGameLevel = startGameLevel;
+        window.showPetSelectModal = showPetSelectModal;
+        window.showLevelSelect = showLevelSelect;
+        window.showIsland = showIsland;
+        window.showPetCollection = showPetCollection;
+        window.backToMenu = backToMenu;
+        window.nextLevel = nextLevel;
+        window.retryLevel = retryLevel;
+
+        function init() {
+            console.log('init called');
+            try {
+                initCanvas();
+                loadData();
+                resizeCanvas();
+                setupInputHandlers();
+                render();
+                var menu = document.getElementById('menuScreen');
+                if (menu) menu.style.display = 'flex';
+                updatePetCountDisplay();
+                console.log('Game initialized');
+            } catch(e) {
+                console.error('Init error:', e);
+                alert('Init error: ' + e.message);
+            }
+        }
+
+        window.onload = init;
+        console.log('Script loaded');
+    </script>
+</body>
+</html>

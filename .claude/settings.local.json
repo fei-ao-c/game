@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(cd:*)",
+      "Bash(echo Checking common adb locations...:*)",
+      "Bash(ipconfig:*)",
+      "Bash(head:*)",
+      "Bash(where:*)",
+      "Bash(export:*)",
+      "Bash(\"/d/Android-studio/AD-tool/platform-tools/adb.exe\" devices:*)",
+      "Bash(\"/d/Android-studio/AD-tool/platform-tools/adb.exe\" push:*)",
+      "Bash(\"/d/Android-studio/AD-tool/platform-tools/adb.exe\" shell:*)",
+      "Bash(\"/d/Android-studio/AD-tool/platform-tools/adb.exe\" reverse:*)",
+      "Bash(\"/d/Android-studio/AD-tool/build-tools/34.0.0/aapt.exe\" package:*)",
+      "Bash(cp:*)",
+      "Bash(\"/d/Android-studio/AD-tool/platform-tools/adb.exe\" install:*)",
+      "Bash(\"/d/Android-studio/AD-tool/build-tools/34.0.0/apksigner.bat\" sign:*)",
+      "Bash(\"/d/Android-studio/AD-tool/platform-tools/adb.exe\":*)",
+      "Bash(__NEW_LINE_cc3c33179cb0d7d0__ \"/d/Android-studio/AD-tool/build-tools/34.0.0/apksigner.bat\" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out game_signed.apk unsigned.apk)",
+      "Bash(rm:*)",
+      "Bash(python:*)"
+    ]
+  }
+}
